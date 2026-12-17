@@ -71,10 +71,17 @@ final class TrackRowView: NSTableCellView {
         checkView.imageScaling = .scaleNone
         albumLabel.font = NativeTheme.font(12)
         artistsLabel.font = NativeTheme.font(11.5)
-        [checkView, indexLabel, bars, playButton, artwork, titleLabel, subtitleLabel, vipBadge, artistsLabel,
-         albumLabel, reasonBadge, trailingLabel, downloadControl, heartButton, durationLabel]
-            .forEach { container.addSubview($0) }
-        vipBadge.translatesAutoresizingMaskIntoConstraints = true
+        let manualViews = [checkView, indexLabel, bars, playButton, artwork, titleLabel, subtitleLabel, vipBadge,
+                           artistsLabel, albumLabel, reasonBadge, trailingLabel, downloadControl, heartButton,
+                           durationLabel]
+        manualViews.forEach {
+            // TrackRowView lays every subview out manually. On macOS 12, leaving
+            // translatesAutoresizingMaskIntoConstraints enabled only for some
+            // fields lets the constraint pass fight the manual frames and can
+            // leave reused rows with zero-sized content.
+            $0.translatesAutoresizingMaskIntoConstraints = true
+            container.addSubview($0)
+        }
         artwork.isHidden = style == .albumTrack
         albumLabel.isHidden = style != .full
         heartButton.isHidden = style == .episode

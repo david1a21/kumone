@@ -329,6 +329,29 @@ final class TrackListController: NSViewController {
         // (filtering the list) would lose its editor with every keystroke.
         let editing = editingChromeField()
         dataSource.apply(snapshot, animatingDifferences: animate)
+        if #available(macOS 13.0, *) {
+            // macOS 13+ applies diffable snapshots to the visible table reliably.
+        } else {
+            // macOS 12 can keep row heights/visible cells in a stale layout
+            // state when large snapshots are applied before or during layout.
+            // A second pass after the table has consumed the snapshot forces
+            // row views and manually laid-out cells to be created and painted.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isViewLoaded else { return }
+                self.table.layoutSubtreeIfNeeded()
+                let visible = self.table.rows(in: self.table.visibleRect)
+                if visible.location != NSNotFound, visible.length > 0 {
+                    for row in visible.location..<NSMaxRange(visible) {
+                        if let cell = self.table.view(atColumn: 0, row: row, makeIfNecessary: false) {
+                            cell.needsLayout = true
+                            cell.layoutSubtreeIfNeeded()
+                            cell.needsDisplay = true
+                        }
+                    }
+                }
+                self.table.needsDisplay = true
+            }
+        }
         if let (field, selection) = editing, field.currentEditor() == nil,
            view.window?.makeFirstResponder(field) == true {
             field.currentEditor()?.selectedRange = selection
@@ -398,8 +421,17 @@ final class TrackListController: NSViewController {
         let width = tableWidth
         guard width > 0, abs(width - measuredWidth) > 0.5 else { return }
         measuredWidth = width
-        headerDidChange()
-        footerDidChange()
+        if #available(macOS 13.0, *) {
+            headerDidChange()
+            footerDidChange()
+        } else {
+            // Do not invalidate table row heights from inside the root
+            // layout pass on macOS 12; defer it until AppKit finishes layout.
+            DispatchQueue.main.async { [weak self] in
+                self?.headerDidChange()
+                self?.footerDidChange()
+            }
+        }
     }
 
     fileprivate func height(of item: TrackListRowID) -> CGFloat {
