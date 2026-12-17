@@ -10,6 +10,13 @@ permissions:
   contents: read
 
 jobs:
+  scheduler-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm Actions scheduling works
+        run: echo "runner=$(uname -a)"
+
   build-universal:
     runs-on: macos-15
     timeout-minutes: 60
@@ -22,8 +29,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Show toolchain
+      - name: Select latest Xcode
         run: |
+          ls -d /Applications/Xcode*.app || true
+          latest="$(ls -d /Applications/Xcode*.app | sort -V | tail -n1)"
+          echo "Selecting $latest"
+          sudo xcode-select -s "$latest/Contents/Developer"
           xcodebuild -version
           swift --version
           xcrun --show-sdk-version
