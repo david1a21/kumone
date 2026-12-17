@@ -241,7 +241,7 @@ find "$BIN_PATH" -maxdepth 1 -name '*.bundle' -not -name '*Tests*' \
 # AppKit's own controls — switches, checkboxes, focus rings — draw in the
 # app's red rather than the system blue (#255).
 ICON_SOURCE="$ROOT/AppIcon.icon"
-if [ -d "$ICON_SOURCE" ]; then
+if [ -d "$ICON_SOURCE" ] && [ "${DEPLOYMENT_TARGET%%.*}" -ge 13 ]; then
   cp -R "$ICON_SOURCE" "$APP_BUNDLE/Contents/Resources/AppIcon.icon"
   xcrun actool "$ICON_SOURCE" "$ROOT/MacAssets.xcassets" \
     --compile "$APP_BUNDLE/Contents/Resources" \
@@ -257,6 +257,26 @@ if [ -d "$ICON_SOURCE" ]; then
   if [ ! -f "$APP_BUNDLE/Contents/Resources/Assets.car" ]; then
     echo "ERROR: actool did not produce Assets.car" >&2
     exit 1
+  fi
+else
+  # macOS 12 compatibility: Xcode 26's actool crashes while compiling the
+  # Icon Composer bundle (AppIcon.icon) for a pre-Ventura deployment target.
+  # The Liquid Glass icon cannot render on Monterey anyway, so build a classic
+  # .icns from the existing 1024pt app icon and skip Assets.car.
+  echo "legacy icon: building AppIcon.icns without actool"
+  LEGACY_ICON_PNG="$ROOT/ios/KumoneIOS/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+  if [ -f "$LEGACY_ICON_PNG" ]; then
+    ICONSET="$BUILD_DIR/AppIcon.iconset"
+    rm -rf "$ICONSET"
+    mkdir -p "$ICONSET"
+    for sz in 16 32 128 256 512; do
+      sips -z "$sz" "$sz" "$LEGACY_ICON_PNG" --out "$ICONSET/icon_${sz}x${sz}.png" >/dev/null
+      sips -z $((sz * 2)) $((sz * 2)) "$LEGACY_ICON_PNG" \
+        --out "$ICONSET/icon_${sz}x${sz}@2x.png" >/dev/null
+    done
+    iconutil -c icns "$ICONSET" -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+  else
+    echo "warning: no legacy icon source; app will use the generic icon" >&2
   fi
 fi
 
@@ -275,12 +295,14 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
     </array>
     <key>CFBundleExecutable</key><string>$APP_NAME</string>
     <key>CFBundleIconName</key><string>AppIcon</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>NSAccentColorName</key><string>AccentColor</string>
     <key>CFBundleIcons</key>
     <dict>
         <key>CFBundlePrimaryIcon</key>
         <dict>
             <key>CFBundleIconName</key><string>AppIcon</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
         </dict>
     </dict>
     <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
