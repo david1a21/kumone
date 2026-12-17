@@ -695,7 +695,7 @@ final class PlayerService: ObservableObject {
                     ToastCenter.shared.show(String(localized: "获取私人漫游数据失败"))
                     return
                 }
-                try? await Task.kumoneSleep(seconds: 1)
+                try? await kumoneSleep(seconds: 1)
             }
         }
         guard !fmUpcoming.isEmpty else { return }

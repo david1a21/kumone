@@ -115,7 +115,7 @@ final class SearchSuggestionsModel: ObservableObject {
         isLoading = true
         lookup = Task { [debounce, loader] in
             do {
-                if debounce > 0 { try await Task.kumoneSleep(seconds: debounce) }
+                if debounce > 0 { try await kumoneSleep(seconds: debounce) }
                 try Task.checkCancellation()
                 let result = try await loader(trimmed)
                 try Task.checkCancellation()

@@ -133,7 +133,21 @@ final class SettingsNavigationController: NSViewController, NSToolbarDelegate {
 
     private func updateChrome() {
         window?.title = topPage.title ?? String(localized: "设置")
-        backItem?.isHidden = pages.count < 2
+        let hidden = pages.count < 2
+        if #available(macOS 15.0, *) {
+            backItem?.isHidden = hidden
+        } else if let toolbar = window?.toolbar {
+            // NSToolbarItem.isHidden is macOS 15+; on macOS 12–14 add or
+            // remove the back item so its slot disappears when not needed.
+            let present = toolbar.items.contains { $0.itemIdentifier == Self.backIdentifier }
+            if hidden, present {
+                toolbar.removeItem(withItemIdentifier: Self.backIdentifier)
+                backItem = nil
+            } else if !hidden, !present {
+                toolbar.insertItem(withItemIdentifier: Self.backIdentifier, at: 0)
+                backItem = toolbar.items.first { $0.itemIdentifier == Self.backIdentifier }
+            }
+        }
     }
 
     @objc private func goBack() { pop() }
@@ -159,7 +173,9 @@ final class SettingsNavigationController: NSViewController, NSToolbarDelegate {
         item.isBordered = true
         item.target = self
         item.action = #selector(goBack)
-        item.isHidden = pages.count < 2
+        if #available(macOS 15.0, *) {
+            item.isHidden = pages.count < 2
+        }
         backItem = item
         return item
     }

@@ -675,7 +675,7 @@ private final class RowItemView: DebugItemView {
         DebugStyle.setPlainTitle(copy, "copied")
         resetTask?.cancel()
         resetTask = Task { @MainActor [weak self] in
-            try? await Task.kumoneSleep(seconds: 1.2)
+            try? await kumoneSleep(seconds: 1.2)
             guard !Task.isCancelled, let self else { return }
             DebugStyle.setPlainTitle(self.copy, "copy")
         }

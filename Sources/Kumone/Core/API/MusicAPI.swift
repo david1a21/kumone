@@ -586,7 +586,7 @@ enum MusicAPI {
         do {
             return try await songURL(ids: ids, level: level, using: client)
         } catch where TransientRequestFailure.matches(error) {
-            try await Task.kumoneSleep(seconds: retryDelay)
+            try await kumoneSleep(seconds: retryDelay)
             return try await songURL(ids: ids, level: level, using: client)
         }
     }

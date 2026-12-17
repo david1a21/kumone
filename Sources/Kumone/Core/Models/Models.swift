@@ -480,7 +480,10 @@ struct RecentPlay: Decodable, Hashable {
 
 enum Formatters {
     private static var usesChineseUnits: Bool {
-        Locale.current.language.languageCode?.identifier == "zh"
+        // `Locale.Language` needs macOS 13; the POSIX identifier answers the
+        // same question on macOS 12 ("zh_CN", "zh-Hans-CN", ...).
+        let identifier = Locale.current.identifier.lowercased()
+        return identifier == "zh" || identifier.hasPrefix("zh_") || identifier.hasPrefix("zh-")
     }
 
     static func playCount(_ count: Int) -> String {

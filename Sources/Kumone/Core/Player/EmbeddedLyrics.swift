@@ -61,15 +61,15 @@ struct EmbeddedLyrics: Equatable, Sendable {
     /// each pair is moved to a translation body. Anything else is left as is.
     static func splitBilingual(_ text: String) -> (main: String, translation: String?) {
         let lines = text.components(separatedBy: "\n")
-        let stamp = #/^\s*(\[\d+:\d+(?:[.:]\d+)?\])+/#
+        let stamp = KumoneRegex(#"^\s*(\[\d+:\d+(?:[.:]\d+)?\])+"#)
         var seen: [String: Int] = [:]
         var stamped = 0
         for line in lines {
-            guard let match = line.firstMatch(of: stamp) else { continue }
+            guard let match = stamp.firstMatch(in: line) else { continue }
             let content = line[match.range.upperBound...].trimmingCharacters(in: .whitespaces)
             guard !content.isEmpty else { continue }
             stamped += 1
-            seen[String(match.output.0).trimmingCharacters(in: .whitespaces), default: 0] += 1
+            seen[match.full.trimmingCharacters(in: .whitespaces), default: 0] += 1
         }
         let pairs = seen.values.filter { $0 == 2 }.count
         guard stamped > 0, pairs * 2 * 10 >= stamped * 6 else { return (text, nil) }
@@ -77,11 +77,11 @@ struct EmbeddedLyrics: Equatable, Sendable {
         var translation: [String] = []
         var counts: [String: Int] = [:]
         for line in lines {
-            guard let match = line.firstMatch(of: stamp) else {
+            guard let match = stamp.firstMatch(in: line) else {
                 main.append(line)
                 continue
             }
-            let key = String(match.output.0).trimmingCharacters(in: .whitespaces)
+            let key = match.full.trimmingCharacters(in: .whitespaces)
             let content = line[match.range.upperBound...].trimmingCharacters(in: .whitespaces)
             counts[key, default: 0] += 1
             if counts[key] == 2, !content.isEmpty, seen[key] == 2 {

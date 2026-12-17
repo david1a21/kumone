@@ -38,7 +38,7 @@ final class SleepTimer: ObservableObject {
         state = .countdown(deadline: Date.now.addingTimeInterval(seconds))
         deadlineTask = Task { [weak self] in
             do {
-                try await Task.kumoneSleep(seconds: seconds)
+                try await kumoneSleep(seconds: seconds)
             } catch is CancellationError {
                 return
             } catch {

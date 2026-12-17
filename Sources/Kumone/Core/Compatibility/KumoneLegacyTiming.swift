@@ -74,18 +74,19 @@ public enum KumoneClock {
     }
 }
 
-public extension Task {
-    static func kumoneSleep(seconds: TimeInterval) async throws {
-        let clamped = max(0, seconds)
-        let nanoseconds = UInt64(min(clamped * 1_000_000_000, TimeInterval(UInt64.max)))
-        try await Task.sleep(nanoseconds: nanoseconds)
-    }
+/// `Task.sleep(for:)` needs macOS 13; this is the back-deployed equivalent.
+/// Kept as a free function so call sites inside `Task { ... }` do not have to
+/// spell out `Task<Never, Never>`.
+public func kumoneSleep(seconds: TimeInterval) async throws {
+    let clamped = max(0, seconds)
+    let nanoseconds = UInt64(min(clamped * 1_000_000_000, TimeInterval(UInt64.max)))
+    try await Task<Never, Never>.sleep(nanoseconds: nanoseconds)
+}
 
-    static func kumoneSleep(milliseconds: TimeInterval) async throws {
-        try await kumoneSleep(seconds: max(0, milliseconds) / 1000)
-    }
+public func kumoneSleep(milliseconds: TimeInterval) async throws {
+    try await kumoneSleep(seconds: max(0, milliseconds) / 1000)
+}
 
-    static func kumoneSleep(_ duration: KumoneDuration) async throws {
-        try await kumoneSleep(seconds: duration.seconds)
-    }
+public func kumoneSleep(_ duration: KumoneDuration) async throws {
+    try await kumoneSleep(seconds: duration.seconds)
 }

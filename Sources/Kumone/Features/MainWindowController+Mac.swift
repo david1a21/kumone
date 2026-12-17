@@ -158,8 +158,26 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     private func applyToolbarVisibility() {
         guard let window, let toolbar = window.toolbar else { return }
-        for item in toolbar.items where item.isHidden != toolbarItemsHidden {
-            item.isHidden = toolbarItemsHidden
+        if #available(macOS 15.0, *) {
+            for item in toolbar.items where item.isHidden != toolbarItemsHidden {
+                item.isHidden = toolbarItemsHidden
+            }
+        } else {
+            // NSToolbarItem.isHidden is macOS 15+. On macOS 12–14 take the
+            // items out of the toolbar so their slots leave the layout too.
+            let identifiers: [NSToolbarItem.Identifier] = [ItemID.sidebar, ItemID.search]
+            if toolbarItemsHidden {
+                for identifier in identifiers
+                where toolbar.items.contains(where: { $0.itemIdentifier == identifier }) {
+                    toolbar.removeItem(withItemIdentifier: identifier)
+                }
+            } else {
+                for (offset, identifier) in identifiers.enumerated()
+                where !toolbar.items.contains(where: { $0.itemIdentifier == identifier }) {
+                    let index = min(offset, toolbar.items.count)
+                    toolbar.insertItem(withItemIdentifier: identifier, at: index)
+                }
+            }
         }
         let shouldBeVisible = !(toolbarItemsHidden && window.styleMask.contains(.fullScreen))
         if toolbar.isVisible != shouldBeVisible { toolbar.isVisible = shouldBeVisible }

@@ -271,7 +271,7 @@ final class ToastCenter: ObservableObject {
         current = Toast(message: message)
         dismissTask?.cancel()
         dismissTask = Task {
-            try? await Task.kumoneSleep(seconds: 3)
+            try? await kumoneSleep(seconds: 3)
             guard !Task.isCancelled else { return }
             current = nil
         }

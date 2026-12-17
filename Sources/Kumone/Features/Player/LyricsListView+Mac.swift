@@ -611,7 +611,7 @@ final class LyricsListView: NSView {
     private func scheduleResume() {
         resumeTask?.cancel()
         resumeTask = Task { @MainActor [weak self] in
-            try? await Task.kumoneSleep(seconds: Self.holdDuration)
+            try? await kumoneSleep(seconds: Self.holdDuration)
             guard !Task.isCancelled else { return }
             self?.isUserScrolling = false
         }

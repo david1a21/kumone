@@ -69,7 +69,7 @@ final class SyncService: ObservableObject {
             (PlayerService.shared.playbackSession, AccountStore.shared.authenticatedAccountID)
         },
         periodicRefreshSleep: @escaping @Sendable () async throws -> Void = {
-            try await Task.kumoneSleep(seconds: 20)
+            try await kumoneSleep(seconds: 20)
         },
         loginKeyStore: LoginKeyStore = .keychain
     ) {
@@ -365,7 +365,7 @@ final class SyncService: ObservableObject {
         let scheduledConnectionID = connectionID
         // A bounded window coalesces bursts without starving continuous changes.
         coalescingTask = Task { [weak self] in
-            do { try await Task.kumoneSleep(milliseconds: 600) } catch { return }
+            do { try await kumoneSleep(milliseconds: 600) } catch { return }
             guard let self, self.connectionID == scheduledConnectionID else { return }
             self.coalescingTask = nil
             self.ensureSyncTask()

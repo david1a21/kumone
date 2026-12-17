@@ -174,7 +174,7 @@ final class DownloadManager: ObservableObject {
          metadataFetcher: MetadataFetcher? = nil,
          metadataReader: ((Int, String) async -> Track?)? = nil,
          cachedTracks: @escaping () async -> Set<Int> = { await DownloadManager.platformCachedTrackIDs() },
-         retrySleep: @escaping (TimeInterval) async throws -> Void = { try await Task.kumoneSleep(seconds: $0) }) {
+         retrySleep: @escaping (TimeInterval) async throws -> Void = { try await kumoneSleep(seconds: $0) }) {
         self.store = store
         self.metadata = metadata
         self.persistence = persistence
