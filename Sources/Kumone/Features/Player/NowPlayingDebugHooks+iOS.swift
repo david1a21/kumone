@@ -36,12 +36,12 @@ enum NowPlayingDebugHooks {
         }
         Task { @MainActor in
             for _ in 0..<60 where player.currentTrack == nil {
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.kumoneSleep(milliseconds: 500)
             }
             if environment["KUMONE_DEBUG_NOWPLAYING"] == "1" { player.showNowPlaying = true }
             if let seconds = environment["KUMONE_DEBUG_SEEK"].flatMap(Double.init) {
                 for _ in 0..<40 where player.lyrics == nil {
-                    try? await Task.sleep(for: .milliseconds(250))
+                    try? await Task.kumoneSleep(milliseconds: 250)
                 }
                 frozenTime = seconds
                 // Paused, the failed engine stops reporting its 0 position.
@@ -72,7 +72,7 @@ enum NowPlayingDebugHooks {
             default: break
             }
             if let seconds = environment["KUMONE_DEBUG_PAUSE"].flatMap(Double.init) {
-                try? await Task.sleep(for: .seconds(seconds))
+                try? await Task.kumoneSleep(seconds: seconds)
                 if player.isPlaying { player.togglePlayPause() }
             }
         }

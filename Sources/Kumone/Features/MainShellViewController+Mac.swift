@@ -388,7 +388,7 @@ final class MainShellViewController: NSViewController {
             // window buttons stay: this page is the whole window, so they are
             // its only way to close, dock or zoom it (#128).
             nowPlayingChromeTask = Task { @MainActor [weak chrome] in
-                try? await Task.sleep(for: .milliseconds(350))
+                try? await Task.kumoneSleep(milliseconds: 350)
                 guard !Task.isCancelled else { return }
                 chrome?.setToolbarItemsHidden(true)
             }

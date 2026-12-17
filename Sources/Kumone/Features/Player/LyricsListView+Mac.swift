@@ -109,7 +109,7 @@ final class LyricsListView: NSView {
     private var resumeTask: Task<Void, Never>?
     private var scrollAnimation: ScrollSpring?
     private var scrollTicks = 0
-    private var displayLink: CADisplayLink?
+    private var displayLink: KumoneDisplayLink?
     private var isPlaying = false
     private var isWindowVisible = true
     private var bag = CancellableBag()
@@ -118,7 +118,7 @@ final class LyricsListView: NSView {
     private var settings: SettingsManager { .shared }
 
     /// How long a manual scroll holds off following the song.
-    private static let holdDuration: Duration = .seconds(3)
+    private static let holdDuration: TimeInterval = 3
 
     init(metrics: Metrics) {
         self.metrics = metrics
@@ -572,12 +572,12 @@ final class LyricsListView: NSView {
             if window == nil, let spring = scrollAnimation { scroll(to: spring.target) }
             return
         }
-        let link = displayLink(target: self, selector: #selector(stepScroll(_:)))
+        let link = KumoneDisplayLink(target: self, selector: #selector(stepScroll(_:)))
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
 
-    @objc private func stepScroll(_ link: CADisplayLink) {
+    @objc private func stepScroll(_ link: KumoneDisplayLink) {
         guard var spring = scrollAnimation else {
             cancelScrollAnimation()
             return
@@ -611,7 +611,7 @@ final class LyricsListView: NSView {
     private func scheduleResume() {
         resumeTask?.cancel()
         resumeTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: Self.holdDuration)
+            try? await Task.kumoneSleep(seconds: Self.holdDuration)
             guard !Task.isCancelled else { return }
             self?.isUserScrolling = false
         }

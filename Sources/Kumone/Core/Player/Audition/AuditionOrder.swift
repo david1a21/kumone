@@ -314,9 +314,9 @@ extension Audition {
                                        config: queueConfig, plannerConfig: plannerConfig)
         }
         func milliseconds(_ body: () -> Void) -> Double {
-            let start = ContinuousClock.now
+            let start = KumoneClock.now
             body()
-            return (ContinuousClock.now - start).milliseconds
+            return (KumoneClock.now - start).milliseconds
         }
 
         // One rank: the whole pool scored against one outgoing track.

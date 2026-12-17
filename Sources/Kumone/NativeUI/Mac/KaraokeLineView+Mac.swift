@@ -115,7 +115,7 @@ final class NativeKaraokeLineView: NSView {
     private var layoutCache: Layout?
     private var renderedScale: CGFloat = 0
     private var appliedQuantum = -1
-    private var displayLink: CADisplayLink?
+    private var displayLink: KumoneDisplayLink?
 
     init(style: Style) {
         self.style = style
@@ -319,7 +319,7 @@ final class NativeKaraokeLineView: NSView {
     private func updateDisplayLink() {
         let wanted = isWipeRunning && window != nil && wipeSource != nil
         if wanted, displayLink == nil {
-            let link = displayLink(target: self, selector: #selector(step(_:)))
+            let link = KumoneDisplayLink(target: self, selector: #selector(step(_:)))
             link.add(to: .main, forMode: .common)
             displayLink = link
         } else if !wanted, let link = displayLink {
@@ -328,7 +328,7 @@ final class NativeKaraokeLineView: NSView {
         }
     }
 
-    @objc private func step(_ link: CADisplayLink) {
+    @objc private func step(_ link: KumoneDisplayLink) {
         guard let wipeSource else { return }
         progress = wipeSource()
     }

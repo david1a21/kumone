@@ -172,7 +172,7 @@ final class PlayerService: ObservableObject {
     // MARK: - Engine
 
     private let engine = AVPlayer()
-    private var lastPlaybackCheckpoint = ContinuousClock.now
+    private var lastPlaybackCheckpoint = KumoneClock.now
 
     /// Live playback position straight from the player, for smooth per-frame
     /// karaoke highlighting (the published `progress` is intentionally coarse).
@@ -695,7 +695,7 @@ final class PlayerService: ObservableObject {
                     ToastCenter.shared.show(String(localized: "获取私人漫游数据失败"))
                     return
                 }
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.kumoneSleep(seconds: 1)
             }
         }
         guard !fmUpcoming.isEmpty else { return }

@@ -878,7 +878,7 @@ enum NowPlayingDebugHooks {
 final class FramePacingProbe: NSObject {
     static let shared = FramePacingProbe()
 
-    private var link: CADisplayLink?
+    private var link: KumoneDisplayLink?
     private var stamps: [CFTimeInterval] = []
     private var label = ""
     private var started: CFTimeInterval = 0
@@ -905,7 +905,7 @@ final class FramePacingProbe: NSObject {
         stamps = []
         self.label = label
         started = CACurrentMediaTime()
-        let link = view.displayLink(target: self, selector: #selector(tick(_:)))
+        let link = KumoneDisplayLink(target: self, selector: #selector(tick(_:)))
         link.add(to: .main, forMode: .common)
         self.link = link
         stallTimer?.cancel()
@@ -924,7 +924,7 @@ final class FramePacingProbe: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in self?.report() }
     }
 
-    @objc private func tick(_ link: CADisplayLink) {
+    @objc private func tick(_ link: KumoneDisplayLink) {
         stamps.append(link.timestamp)
         interval = link.duration > 0 ? link.duration : interval
     }

@@ -10,6 +10,7 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT"
 
 CONF="${1:-debug}"
+DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}"
 APP_NAME="Kumone"
 BUNDLE_ID="sb.moe.kumone"
 # Version resolution: environment > version.env > defaults.
@@ -53,7 +54,7 @@ done
 # built on a machine running the new SDK.
 SDK_VERSION="$(xcrun --show-sdk-version 2>/dev/null || true)"
 if [ -n "$SDK_VERSION" ]; then
-  EXTRA_FLAGS+=(-Xlinker -platform_version -Xlinker macos -Xlinker 15.0 -Xlinker "$SDK_VERSION")
+  EXTRA_FLAGS+=(-Xlinker -platform_version -Xlinker macos -Xlinker "$DEPLOYMENT_TARGET" -Xlinker "$SDK_VERSION")
 fi
 
 # Siri / Shortcuts (App Intents). The system finds an app's intents through
@@ -187,7 +188,7 @@ if [ -n "$METALLIB" ]; then
   for arch in $(lipo -archs "$APP_BUNDLE/Contents/MacOS/$APP_NAME"); do
     STEM_ARCH_FLAGS+=(-arch "$arch")
   done
-  xcrun clang -dynamiclib "${STEM_ARCH_FLAGS[@]}" -mmacosx-version-min=15.0 \
+  xcrun clang -dynamiclib "${STEM_ARCH_FLAGS[@]}" -mmacosx-version-min="$DEPLOYMENT_TARGET" \
     -install_name '@rpath/KumoneStemResources.framework/Versions/A/KumoneStemResources' \
     "$SCRIPT_DIR/StemResources/Anchor.c" \
     -o "$STEM_FRAMEWORK/Versions/A/KumoneStemResources"
@@ -207,18 +208,17 @@ if [ -n "$METALLIB" ]; then
   ditto -c -k --keepParent "$STEM_FRAMEWORK" \
     "$APP_BUNDLE/Contents/Resources/KumoneStemResources.zip"
 else
-  # Shipping without the kernels silently disables every stem hand-over and
-  # is indistinguishable from a planner bug in the field (2026-08-31: a day
-  # of "everything falls to stagedEQ" traced back to exactly this). Fail
-  # loudly instead; a clean of .build eats the metallib, and the fix is one
-  # command.
-  echo "error: no mlx.metallib under .build and no compiled Cmlx kernels at" >&2
-  echo "       $CMLX_METALLIB —" >&2
-  echo "       the app would ship with stem separation disabled. Run" >&2
-  echo "       Scripts/fetch-mlx-metallib.sh (after 'swift build -c release" >&2
-  echo "       --product Kumone') first, or with Xcode install the Metal" >&2
-  echo "       Toolchain (xcodebuild -downloadComponent MetalToolchain)." >&2
-  exit 1
+  # The macOS 12 compatibility fork does not link StemKit/MLX. Missing Metal
+  # kernels are therefore expected and AutoMix uses its EQ fallback. Release
+  # builds that intentionally enable stems can opt back into the hard failure
+  # with KUMONE_REQUIRE_MLX=1.
+  if [ "${KUMONE_REQUIRE_MLX:-0}" = "1" ]; then
+    echo "error: no mlx.metallib under .build and no compiled Cmlx kernels at" >&2
+    echo "       $CMLX_METALLIB —" >&2
+    echo "       Run Scripts/fetch-mlx-metallib.sh or install the Metal Toolchain." >&2
+    exit 1
+  fi
+  echo "warning: skipping MLX stem resources; AutoMix will use the EQ fallback." >&2
 fi
 
 # Localization tables → Bundle.main
@@ -252,7 +252,7 @@ if [ -d "$ICON_SOURCE" ]; then
     --enable-on-demand-resources NO \
     --development-region zh-Hans \
     --target-device mac \
-    --minimum-deployment-target 15.0 \
+    --minimum-deployment-target "$DEPLOYMENT_TARGET" \
     --platform macosx >/dev/null
   if [ ! -f "$APP_BUNDLE/Contents/Resources/Assets.car" ]; then
     echo "ERROR: actool did not produce Assets.car" >&2
@@ -301,7 +301,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
         </dict>
     </array>
     <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
-    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSMinimumSystemVersion</key><string>$DEPLOYMENT_TARGET</string>
     <key>NSHumanReadableCopyright</key><string>© 2026 MOE AI LLC</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSHighResolutionCapable</key><true/>
@@ -389,8 +389,8 @@ generate_app_intents_metadata() {
     --toolchain-dir "$(dirname "$(dirname "$(dirname "$processor")")")"
     --sdk-root "$(xcrun --sdk macosx --show-sdk-path)"
     --xcode-version "$(xcodebuild -version 2>/dev/null | awk '/Build version/ { print $3 }')"
-    --platform-family macOS --deployment-target 15.0
-    --target-triple "$arch-apple-macos15.0"
+    --platform-family macOS --deployment-target "$DEPLOYMENT_TARGET"
+    --target-triple "$arch-apple-macos${DEPLOYMENT_TARGET}"
     --binary-file "$binary"
     --force --compile-time-extraction --deployment-aware-processing
   )
@@ -425,7 +425,7 @@ generate_app_intents_metadata() {
   for strings in "$ROOT"/Sources/Kumone/Resources/*.lproj/AppShortcuts.strings; do
     [ -f "$strings" ] || continue
     xcrun appshortcutstringsprocessor --source-file "$strings" --input-data-path "$metadata" \
-      --platform-family macOS --deployment-target 15.0 --metadata-file-list "$work/metadata.list" \
+      --platform-family macOS --deployment-target "$DEPLOYMENT_TARGET" --metadata-file-list "$work/metadata.list" \
       >"$work/strings.log" 2>&1 \
       || { cat "$work/strings.log" >&2; exit 1; }
     # It exits 0 on a key no phrase uses (a phrase edited in Swift but not
