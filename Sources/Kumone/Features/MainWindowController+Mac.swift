@@ -167,9 +167,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             // items out of the toolbar so their slots leave the layout too.
             let identifiers: [NSToolbarItem.Identifier] = [ItemID.sidebar, ItemID.search]
             if toolbarItemsHidden {
-                for identifier in identifiers
-                where toolbar.items.contains(where: { $0.itemIdentifier == identifier }) {
-                    toolbar.removeItem(withItemIdentifier: identifier)
+                for identifier in identifiers {
+                    if let index = toolbar.items.firstIndex(where: { $0.itemIdentifier == identifier }) {
+                        toolbar.removeItem(at: index)
+                    }
                 }
             } else {
                 for (offset, identifier) in identifiers.enumerated()

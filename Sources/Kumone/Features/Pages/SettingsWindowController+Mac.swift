@@ -141,7 +141,9 @@ final class SettingsNavigationController: NSViewController, NSToolbarDelegate {
             // remove the back item so its slot disappears when not needed.
             let present = toolbar.items.contains { $0.itemIdentifier == Self.backIdentifier }
             if hidden, present {
-                toolbar.removeItem(withItemIdentifier: Self.backIdentifier)
+                if let index = toolbar.items.firstIndex(where: { $0.itemIdentifier == Self.backIdentifier }) {
+                    toolbar.removeItem(at: index)
+                }
                 backItem = nil
             } else if !hidden, !present {
                 toolbar.insertItem(withItemIdentifier: Self.backIdentifier, at: 0)
