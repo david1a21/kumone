@@ -135,6 +135,7 @@ final class PageStackController: NSViewController {
                 view.addSubview(pageView)
             }
         }
+        pageView.layer?.removeAllAnimations()
         pageView.layer?.transform = CATransform3DIdentity
         pageView.layer?.opacity = 1
         // Laid out now, inside this transaction, so the slide's first frame
@@ -164,6 +165,11 @@ final class PageStackController: NSViewController {
         let finish = {
             guard !finished else { return }
             finished = true
+            for layer in [inLayer, outLayer] {
+                layer.removeAllAnimations()
+                layer.opacity = 1
+                layer.transform = CATransform3DIdentity
+            }
             completion()
             PageTransition.end()
         }
