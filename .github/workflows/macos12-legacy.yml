@@ -9,17 +9,17 @@ on:
 permissions:
   contents: read
 
-jobs:
-  scheduler-probe:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Confirm Actions scheduling works
-        run: echo "runner=$(uname -a)"
+# GitHub's hosted macOS pool is capacity constrained since Nov 2026: a
+# superseded queued run only competes for the same scarce runners. Keep one
+# pending run per ref; do not cancel a run that already got a runner.
+concurrency:
+  group: macos12-legacy-${{ github.ref }}
+  cancel-in-progress: false
 
+jobs:
   build-universal:
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
       ARCHES: "x86_64 arm64"
