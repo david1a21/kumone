@@ -155,11 +155,21 @@ final class PageStackController: NSViewController {
         #if DEBUG
         FramePacingProbe.shared.measure(forward ? "push" : "pop", in: view, duration: duration - 0.02)
         #endif
-        CATransaction.begin()
-        CATransaction.setCompletionBlock {
+        // macOS 12 does not always deliver CATransaction's completion block
+        // (animations can be coalesced away before the first frame), which
+        // left `PageTransition.running` > 0 forever and froze every page's
+        // data-driven refresh in its skeleton state. Finish from both the
+        // transaction and a deadline timer, guarded so it runs exactly once.
+        var finished = false
+        let finish = {
+            guard !finished else { return }
+            finished = true
             completion()
             PageTransition.end()
         }
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { finish() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration + 0.12) { finish() }
         // Forward: the new page enters from the trailing edge over the old,
         // which drifts back. Back: the mirror image. Pages have no
         // background of their own, so the fades take turns rather than
@@ -313,14 +323,35 @@ protocol StackPageRevealing: AnyObject {
 enum PageTransition {
     private static var running = 0
     private static var pending: [() -> Void] = []
+    private static var watchdog: DispatchWorkItem?
 
     static var isIdle: Bool { running == 0 }
 
-    static func begin() { running += 1 }
+    static func begin() {
+        running += 1
+        watchdog?.cancel()
+        // Never let a lost animation callback keep pages frozen: if the
+        // stack has not drained shortly after a transition, force it idle
+        // and run the work that was waiting on it.
+        let item = DispatchWorkItem {
+            guard running > 0 else { return }
+            running = 0
+            watchdog = nil
+            flush()
+        }
+        watchdog = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: item)
+    }
 
     static func end() {
         running = max(0, running - 1)
         guard running == 0 else { return }
+        watchdog?.cancel()
+        watchdog = nil
+        flush()
+    }
+
+    private static func flush() {
         let work = pending
         pending = []
         work.forEach { $0() }
