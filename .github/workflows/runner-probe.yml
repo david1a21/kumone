@@ -1,12 +1,16 @@
 name: Runner Probe
-on: workflow_dispatch
+on:
+  push:
+    paths:
+      - .github/workflows/runner-probe.yml
+  workflow_dispatch:
 jobs:
   probe:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-13, macos-14, macos-15, macos-15-intel, macos-latest, macos-26]
+        os: [macos-15-intel, macos-15, macos-26, macos-14]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - run: uname -a; sw_vers
